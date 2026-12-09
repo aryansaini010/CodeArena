@@ -3,6 +3,7 @@ import Submission from '../models/Submission';
 import Problem from '../models/Problem';
 import User from '../models/User';
 import { executeCode } from '../services/judgeService';
+import { wrapSource } from '../services/harness';
 
 interface AuthRequest extends Request {
   user?: any;
@@ -19,12 +20,18 @@ export const submitCode = async (req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
+    const wrapped = wrapSource(problem.slug, languageId, code);
+    if (!wrapped.ok) {
+      res.status(400).json({ message: wrapped.message });
+      return;
+    }
+
     let maxRuntime = 0;
     let maxMemory = 0;
     let finalVerdict = 'Accepted';
 
     for (const testCase of problem.testCases) {
-      const result = await executeCode(languageId, code, testCase.input);
+      const result = await executeCode(languageId, wrapped.source, testCase.input);
 
       if (result.status.description !== 'Accepted') {
         finalVerdict = result.status.description;
@@ -70,8 +77,18 @@ export const submitCode = async (req: AuthRequest, res: Response): Promise<void>
 
 export const runCode = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { languageId, code, input } = req.body;
-    const result = await executeCode(languageId, code, input || '');
+    const { languageId, code, input, problemId } = req.body;
+    let source = code;
+    if (problemId) {
+      const problem = await Problem.findById(problemId);
+      const wrapped = wrapSource(problem?.slug, languageId, code);
+      if (!wrapped.ok) {
+        res.status(400).json({ message: wrapped.message });
+        return;
+      }
+      source = wrapped.source;
+    }
+    const result = await executeCode(languageId, source, input || '');
     res.json({
       stdout: result.stdout,
       stderr: result.stderr,

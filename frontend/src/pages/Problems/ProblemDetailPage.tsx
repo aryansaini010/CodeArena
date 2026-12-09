@@ -11,8 +11,6 @@ import Navbar from '../../components/Navbar/Navbar';
 const LANGUAGES = [
   { id: 'javascript', label: 'JavaScript', monacoLang: 'javascript', judgeId: 63 },
   { id: 'python', label: 'Python', monacoLang: 'python', judgeId: 71 },
-  { id: 'cpp', label: 'C++', monacoLang: 'cpp', judgeId: 54 },
-  { id: 'java', label: 'Java', monacoLang: 'java', judgeId: 62 },
 ];
 
 const diffColor: Record<string, string> = {
@@ -80,6 +78,7 @@ export default function ProblemDetailPage() {
         languageId: LANGUAGES[langIdx].judgeId,
         code,
         input: customInput,
+        problemId: problem?._id,
       });
       setOutput(data.stdout || data.stderr || 'No output');
       setVerdict(data.status?.description || '');
